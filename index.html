@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Encryptor & Decryptor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+    <style>
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: black;
+            color: white;
+            font-family: monospace;
+        }
+
+        .glow {
+            text-shadow: 0 0 10px rgba(0, 255, 0, 0.7);
+        }
+
+        .focus-box {
+            position: absolute;
+            pointer-events: none;
+            border: 3px solid rgba(82, 39, 255, 0.6);
+            border-radius: 5px;
+            box-shadow: 0 0 10px rgba(83, 39, 255, 0.6);
+            transition: all 0.5s ease;
+        }
+
+        .corner-border {
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            border-color: #6b21a8;
+        }
+
+        .corner-border.top-left {
+            border-top: 3px solid;
+            border-left: 3px solid;
+            top: -1px;
+            left: -1px;
+        }
+
+        .corner-border.top-right {
+            border-top: 3px solid;
+            border-right: 3px solid;
+            top: -1px;
+            right: -1px;
+        }
+
+        .corner-border.bottom-left {
+            border-bottom: 3px solid;
+            border-left: 3px solid;
+            bottom: -1px;
+            left: -1px;
+        }
+
+        .corner-border.bottom-right {
+            border-bottom: 3px solid;
+            border-right: 3px solid;
+            bottom: -1px;
+            right: -1px;
+        }
+    </style>
+</head>
+
+<body class="w-screen h-screen relative flex flex-col items-center justify-center">
+
+    <!-- Letter Glitch Background -->
+    <canvas id="glitchCanvas" class="absolute top-0 left-0 w-full h-full block"></canvas>
+    <div
+        class="absolute top-0 left-0 w-full h-full pointer-events-none bg-[radial-gradient(circle,_rgba(0,0,0,0)_60%,_rgba(0,0,0,1)_100%)]">
+    </div>
+
+    <!-- Title -->
+    <div id="trueFocus" class="z-10"></div>
+
+    <!-- AES Encryptor Box -->
+    <!-- <div
+        class="relative mt-10 bg-black/40 backdrop-blur-lg border-2 border-purple-600 p-6 rounded-lg w-[400px] z-20 text-center">
+        <div class="corner-border top-left"></div>
+        <div class="corner-border top-right"></div>
+        <div class="corner-border bottom-left"></div>
+        <div class="corner-border bottom-right"></div>
+
+        <input id="textInput" type="text" placeholder="Masukkan teks..."
+            class="w-full p-2 mb-3 text-sm text-black rounded focus:outline-none" />
+        <input id="keyInput" type="text" placeholder="Masukkan kunci AES..."
+            class="w-full p-2 mb-3 text-sm text-black rounded focus:outline-none" />
+
+        <div class="flex gap-3 justify-center">
+            <button id="encryptBtn"
+                class="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded text-white font-bold transition">Encrypt</button>
+            <button id="decryptBtn"
+                class="bg-green-600 hover:bg-green-700 px-4 py-2 rounded text-white font-bold transition">Decrypt</button>
+        </div>
+
+        <p class="text-xs text-gray-400 mt-4">Hasil:</p>
+        <textarea id="outputBox" readonly
+            class="w-full h-24 mt-2 p-2 text-sm bg-gray-900 text-green-400 rounded resize-none"></textarea>
+    </div> -->
+
+    <div
+        class="relative mt-10 bg-black/40 backdrop-blur-lg border-2 border-purple-600 p-6 rounded-lg w-[400px] z-20 text-center">
+        <div class="corner-border top-left"></div>
+        <div class="corner-border top-right"></div>
+        <div class="corner-border bottom-left"></div>
+        <div class="corner-border bottom-right"></div>
+
+        <!-- Input teks -->
+        <div class="relative mb-3">
+            <input id="textInput" type="text" placeholder="Masukkan teks..."
+                class="w-full p-2 pr-8 text-sm text-black rounded focus:outline-none" />
+            <button id="clearText"
+                class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-red-500 transition">
+                ✕
+            </button>
+        </div>
+
+        <!-- Input kunci -->
+        <div class="relative mb-3">
+            <input id="keyInput" type="text" placeholder="Masukkan kunci AES..."
+                class="w-full p-2 pr-8 text-sm text-black rounded focus:outline-none" />
+            <button id="clearKey"
+                class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-red-500 transition">
+                ✕
+            </button>
+        </div>
+
+        <div class="flex gap-3 justify-center">
+            <button id="encryptBtn"
+                class="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded text-white font-bold transition">
+                Encrypt
+            </button>
+            <button id="decryptBtn"
+                class="bg-green-600 hover:bg-green-700 px-4 py-2 rounded text-white font-bold transition">
+                Decrypt
+            </button>
+        </div>
+
+        <p class="text-xs text-gray-400 mt-4">Hasil:</p>
+        <textarea id="outputBox" readonly
+            class="w-full h-24 mt-2 p-2 text-sm bg-gray-900 text-green-400 rounded resize-none"></textarea>
+    </div>
+
+    <script>
+        // === AES Encrypt/Decrypt ===
+        const textInput = document.getElementById("textInput");
+        const keyInput = document.getElementById("keyInput");
+        const outputBox = document.getElementById("outputBox");
+        const clearText = document.getElementById("clearText");
+        const clearKey = document.getElementById("clearKey");
+
+        document.getElementById("encryptBtn").addEventListener("click", () => {
+            try {
+                const encrypted = CryptoJS.AES.encrypt(textInput.value, keyInput.value).toString();
+                outputBox.value = encrypted || "Gagal mengenkripsi.";
+            } catch (err) {
+                outputBox.value = "Error: " + err.message;
+            }
+        });
+
+        document.getElementById("decryptBtn").addEventListener("click", () => {
+            try {
+                const bytes = CryptoJS.AES.decrypt(keyInput.value, textInput.value);
+                const decrypted = bytes.toString(CryptoJS.enc.Utf8);
+                outputBox.value = decrypted || "Gagal mendekripsi (kunci salah?)";
+            } catch (err) {
+                outputBox.value = "Error: " + err.message;
+            }
+        });
+
+
+
+        clearText.addEventListener("click", () => {
+            textInput.value = "";
+            textInput.focus();
+        });
+
+        clearKey.addEventListener("click", () => {
+            keyInput.value = "";
+            keyInput.focus();
+        });
+    </script>
+    </script>
+
+    <script src="letterGlitch.js"></script>
+    <script src="trueFocus.js"></script>
+
+</body>
+
+</html>
